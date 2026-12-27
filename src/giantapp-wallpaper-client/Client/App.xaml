@@ -12,7 +12,9 @@
             <ResourceDictionary.MergedDictionaries>
                 <ResourceDictionary Source="pack://application:,,,/HandyControl;component/Themes/SkinDefault.xaml" />
                 <ResourceDictionary Source="pack://application:,,,/HandyControl;component/Themes/Theme.xaml" />
-                <ResourceDictionary Source="/LiveWallpaper3;component/UI/Styles/All.xaml" />
+                <!--  原生界面调色板（运行时由 ThemePalette 整体替换）与控件样式  -->
+                <ResourceDictionary Source="/LiveWallpaper3;component/UI/Styles/Palette.xaml" />
+                <ResourceDictionary Source="/LiveWallpaper3;component/UI/Styles/Native.xaml" />
             </ResourceDictionary.MergedDictionaries>
         </ResourceDictionary>
     </Application.Resources>

@@ -1,0 +1,197 @@
+<UserControl
+    x:Class="Client.UI.Views.SettingsView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    FontFamily="{StaticResource AppFont}">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <StackPanel Grid.Row="0" Margin="28,20,28,10">
+            <TextBlock
+                x:Name="TbHeader"
+                FontSize="22"
+                FontWeight="SemiBold"
+                Foreground="{DynamicResource TextPrimaryBrush}" />
+            <StackPanel Margin="0,14,0,0" Orientation="Horizontal">
+                <RadioButton
+                    x:Name="TabGeneral"
+                    Checked="Tab_Checked"
+                    GroupName="SettingsTab"
+                    Style="{StaticResource TabRadio}" />
+                <RadioButton
+                    x:Name="TabWallpaper"
+                    Margin="8,0,0,0"
+                    Checked="Tab_Checked"
+                    GroupName="SettingsTab"
+                    Style="{StaticResource TabRadio}" />
+                <RadioButton
+                    x:Name="TabAppearance"
+                    Margin="8,0,0,0"
+                    Checked="Tab_Checked"
+                    GroupName="SettingsTab"
+                    Style="{StaticResource TabRadio}" />
+            </StackPanel>
+        </StackPanel>
+
+        <ScrollViewer
+            Grid.Row="1"
+            Padding="28,8,28,28"
+            HorizontalScrollBarVisibility="Disabled"
+            VerticalScrollBarVisibility="Auto">
+            <Grid>
+                <!--  常规设置  -->
+                <StackPanel
+                    x:Name="PanelGeneral"
+                    Width="620"
+                    HorizontalAlignment="Left">
+                    <TextBlock
+                        x:Name="LbLanguage"
+                        Margin="0,0,0,5"
+                        Foreground="{DynamicResource TextSecondaryBrush}" />
+                    <ComboBox
+                        x:Name="CbLanguage"
+                        Width="260"
+                        HorizontalAlignment="Left"
+                        DisplayMemberPath="Text" SelectedValuePath="Value"
+                        SelectionChanged="CbLanguage_SelectionChanged"
+                        Style="{StaticResource ThemeComboBox}" />
+                    <CheckBox
+                        x:Name="ChkAutoStart"
+                        Margin="0,20,0,0"
+                        Click="ChkGeneral_Click"
+                        Foreground="{DynamicResource TextPrimaryBrush}"  Style="{StaticResource ThemeCheckBox}"/>
+                    <CheckBox
+                        x:Name="ChkHideWindow"
+                        Margin="0,12,0,0"
+                        Click="ChkGeneral_Click"
+                        Foreground="{DynamicResource TextPrimaryBrush}"  Style="{StaticResource ThemeCheckBox}"/>
+                </StackPanel>
+
+                <!--  壁纸设置  -->
+                <StackPanel
+                    x:Name="PanelWallpaper"
+                    Width="700"
+                    HorizontalAlignment="Left"
+                    Visibility="Collapsed">
+                    <TextBlock
+                        x:Name="LbSaveDir"
+                        FontSize="15"
+                        FontWeight="SemiBold"
+                        Foreground="{DynamicResource TextPrimaryBrush}" />
+                    <StackPanel x:Name="DirPanel" Margin="0,10,0,0" />
+                    <Button
+                        x:Name="BtnAddDir"
+                        Margin="0,10,0,0"
+                        HorizontalAlignment="Left"
+                        Click="BtnAddDir_Click"
+                        Style="{StaticResource SecondaryButton}" />
+
+                    <TextBlock
+                        x:Name="LbOther"
+                        Margin="0,24,0,0"
+                        FontSize="15"
+                        FontWeight="SemiBold"
+                        Foreground="{DynamicResource TextPrimaryBrush}" />
+                    <TextBlock
+                        x:Name="LbCovered"
+                        Margin="0,12,0,4"
+                        Foreground="{DynamicResource TextSecondaryBrush}" />
+                    <ComboBox
+                        x:Name="CbCovered"
+                        Width="260"
+                        HorizontalAlignment="Left"
+                        DisplayMemberPath="Text" SelectedValuePath="Value"
+                        SelectionChanged="CbCovered_SelectionChanged"
+                        Style="{StaticResource ThemeComboBox}" />
+                    <TextBlock
+                        x:Name="LbDefaultPlayer"
+                        Margin="0,14,0,4"
+                        Foreground="{DynamicResource TextSecondaryBrush}" />
+                    <ComboBox
+                        x:Name="CbDefaultPlayer"
+                        Width="260"
+                        HorizontalAlignment="Left"
+                        DisplayMemberPath="Text" SelectedValuePath="Value"
+                        SelectionChanged="CbDefaultPlayer_SelectionChanged"
+                        Style="{StaticResource ThemeComboBox}" />
+
+                    <TextBlock
+                        x:Name="LbOcclusion"
+                        Margin="0,24,0,4"
+                        FontSize="15"
+                        FontWeight="SemiBold"
+                        Foreground="{DynamicResource TextPrimaryBrush}" />
+                    <TextBlock
+                        x:Name="LbCovering"
+                        FontSize="12"
+                        Foreground="{DynamicResource TextMutedBrush}" />
+                    <StackPanel x:Name="CoveringPanel" Margin="0,8,0,0" />
+                    <TextBlock
+                        x:Name="LbIgnored"
+                        Margin="0,14,0,6"
+                        FontSize="12"
+                        Foreground="{DynamicResource TextMutedBrush}" />
+                    <WrapPanel x:Name="IgnorePanel" />
+                    <Grid
+                        Width="440"
+                        Margin="0,10,0,0"
+                        HorizontalAlignment="Left">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBox x:Name="TxtIgnore" Style="{StaticResource ThemeTextBox}" />
+                        <Button
+                            x:Name="BtnAddIgnore"
+                            Grid.Column="1"
+                            Margin="8,0,0,0"
+                            Click="BtnAddIgnore_Click"
+                            Style="{StaticResource SecondaryButton}" />
+                    </Grid>
+                </StackPanel>
+
+                <!--  外观设置  -->
+                <StackPanel
+                    x:Name="PanelAppearance"
+                    Width="620"
+                    HorizontalAlignment="Left"
+                    Visibility="Collapsed">
+                    <TextBlock
+                        x:Name="LbMode"
+                        FontSize="15"
+                        FontWeight="SemiBold"
+                        Foreground="{DynamicResource TextPrimaryBrush}" />
+                    <StackPanel Margin="0,10,0,0" Orientation="Horizontal">
+                        <RadioButton
+                            x:Name="ModeSystem"
+                            Checked="Mode_Checked"
+                            GroupName="ModeGroup"
+                            Style="{StaticResource TabRadio}" />
+                        <RadioButton
+                            x:Name="ModeLight"
+                            Margin="8,0,0,0"
+                            Checked="Mode_Checked"
+                            GroupName="ModeGroup"
+                            Style="{StaticResource TabRadio}" />
+                        <RadioButton
+                            x:Name="ModeDark"
+                            Margin="8,0,0,0"
+                            Checked="Mode_Checked"
+                            GroupName="ModeGroup"
+                            Style="{StaticResource TabRadio}" />
+                    </StackPanel>
+                    <TextBlock
+                        x:Name="LbAccent"
+                        Margin="0,24,0,0"
+                        FontSize="15"
+                        FontWeight="SemiBold"
+                        Foreground="{DynamicResource TextPrimaryBrush}" />
+                    <WrapPanel x:Name="AccentPanel" Margin="0,10,0,0" />
+                </StackPanel>
+            </Grid>
+        </ScrollViewer>
+    </Grid>
+</UserControl>

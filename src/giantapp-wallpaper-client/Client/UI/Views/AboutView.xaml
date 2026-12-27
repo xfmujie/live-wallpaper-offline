@@ -1,0 +1,166 @@
+﻿<UserControl
+    x:Class="Client.UI.Views.AboutView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    FontFamily="{StaticResource AppFont}">
+    <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+        <StackPanel
+            Width="700"
+            Margin="28,22,28,28"
+            HorizontalAlignment="Left">
+            <!--  品牌卡片  -->
+            <Border
+                Padding="22"
+                Background="{DynamicResource CardBgBrush}"
+                BorderBrush="{DynamicResource CardBorderBrush}"
+                BorderThickness="1"
+                CornerRadius="14">
+                <StackPanel Orientation="Horizontal">
+                    <Image
+                        Width="64"
+                        Height="64"
+                        Source="pack://application:,,,/LiveWallpaper3;component/Assets/Img/logo.png" />
+                    <StackPanel Margin="18,0,0,0" VerticalAlignment="Center">
+                        <TextBlock
+                            x:Name="TbProduct"
+                            FontSize="20"
+                            FontWeight="SemiBold"
+                            Foreground="{DynamicResource TextPrimaryBrush}" />
+                        <TextBlock
+                            x:Name="TbEdition"
+                            Margin="0,6,0,0"
+                            FontSize="12"
+                            Foreground="{DynamicResource TextMutedBrush}" />
+                        <TextBlock
+                            x:Name="TbAuthor"
+                            Margin="0,4,0,0"
+                            FontSize="12"
+                            Foreground="{DynamicResource TextMutedBrush}" />
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+
+            <StackPanel Margin="0,16,0,0" Orientation="Horizontal">
+                <Button
+                    x:Name="BtnSource"
+                    Click="BtnSource_Click"
+                    Style="{StaticResource SecondaryButton}" />
+                <Button
+                    x:Name="BtnLogFolder"
+                    Margin="10,0,0,0"
+                    Click="BtnLogFolder_Click"
+                    Style="{StaticResource SecondaryButton}" />
+            </StackPanel>
+            <TextBlock
+                x:Name="TbLicense"
+                Margin="0,14,0,0"
+                FontSize="12"
+                Foreground="{DynamicResource TextMutedBrush}" />
+
+            <!--  软件更新  -->
+            <Border
+                Margin="0,22,0,0"
+                Padding="22"
+                Background="{DynamicResource CardBgBrush}"
+                BorderBrush="{DynamicResource CardBorderBrush}"
+                BorderThickness="1"
+                CornerRadius="14">
+                <StackPanel>
+                    <TextBlock
+                        x:Name="TbUpdateTitle"
+                        FontSize="15"
+                        FontWeight="SemiBold"
+                        Foreground="{DynamicResource TextPrimaryBrush}" />
+                    <StackPanel Margin="0,14,0,0" Orientation="Horizontal">
+                        <TextBlock
+                            x:Name="TbVersionLabel"
+                            VerticalAlignment="Center"
+                            Foreground="{DynamicResource TextSecondaryBrush}" />
+                        <TextBlock
+                            x:Name="TbVersion"
+                            Margin="10,0,0,0"
+                            VerticalAlignment="Center"
+                            FontWeight="SemiBold"
+                            Foreground="{DynamicResource TextPrimaryBrush}" />
+                    </StackPanel>
+
+                    <!--  安装版：清单更新  -->
+                    <StackPanel x:Name="PanelInstaller" Margin="0,14,0,0">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock
+                                x:Name="TbChannelLabel"
+                                VerticalAlignment="Center"
+                                Foreground="{DynamicResource TextSecondaryBrush}" />
+                            <ComboBox
+                                x:Name="CbChannel"
+                                Width="160"
+                                Margin="10,0,0,0"
+                                DisplayMemberPath="Text" SelectedValuePath="Value"
+                                SelectionChanged="CbChannel_SelectionChanged"
+                                Style="{StaticResource ThemeComboBox}" />
+                        </StackPanel>
+                        <TextBlock
+                            x:Name="TbChannelHint"
+                            Margin="0,8,0,0"
+                            FontSize="12"
+                            Foreground="{DynamicResource TextMutedBrush}"
+                            Visibility="Collapsed" />
+                        <StackPanel Margin="0,14,0,0" Orientation="Horizontal">
+                            <Button
+                                x:Name="BtnCheck"
+                                Click="BtnCheck_Click"
+                                Style="{StaticResource PrimaryButton}" />
+                            <Button
+                                x:Name="BtnInstall"
+                                Margin="10,0,0,0"
+                                Click="BtnInstall_Click"
+                                Style="{StaticResource PrimaryButton}"
+                                Visibility="Collapsed" />
+                            <Button
+                                x:Name="BtnCancelDownload"
+                                Margin="10,0,0,0"
+                                Click="BtnCancelDownload_Click"
+                                Style="{StaticResource SecondaryButton}"
+                                Visibility="Collapsed" />
+                        </StackPanel>
+                        <ProgressBar
+                            x:Name="PbDownload"
+                            Height="6"
+                            Margin="0,14,0,0"
+                            Background="{DynamicResource CardBorderBrush}"
+                            BorderThickness="0"
+                            Foreground="{DynamicResource AccentBrush}"
+                            Maximum="100"
+                            Minimum="0"
+                            Visibility="Collapsed" />
+                        <TextBlock
+                            x:Name="TbUpdateState"
+                            Margin="0,12,0,0"
+                            FontSize="13"
+                            Foreground="{DynamicResource TextSecondaryBrush}"
+                            TextWrapping="Wrap" />
+                    </StackPanel>
+
+                    <!--  商店版：跳转微软商店  -->
+                    <StackPanel x:Name="PanelStore" Margin="0,14,0,0" Visibility="Collapsed">
+                        <TextBlock
+                            x:Name="TbStoreHint"
+                            Foreground="{DynamicResource TextSecondaryBrush}"
+                            TextWrapping="Wrap" />
+                        <Button
+                            x:Name="BtnStoreCheck"
+                            Margin="0,12,0,0"
+                            HorizontalAlignment="Left"
+                            Click="BtnStoreCheck_Click"
+                            Style="{StaticResource PrimaryButton}" />
+                        <TextBlock
+                            x:Name="TbStoreResult"
+                            Margin="0,8,0,0"
+                            FontSize="12"
+                            Foreground="{DynamicResource TextMutedBrush}" />
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

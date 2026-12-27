@@ -1,0 +1,29 @@
+﻿<ResourceDictionary
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:sys="clr-namespace:System;assembly=mscorlib">
+    <!--
+        默认调色板（深色 Zinc），运行时会由 Client.UI.ThemePalette 依据用户配置
+        （主题色 12 套 × 明暗）整体替换同名资源字典。
+    -->
+    <sys:String x:Key="NativeThemePaletteMarker">native-palette</sys:String>
+    <SolidColorBrush x:Key="AppBgBrush" Color="#0B0C10" />
+    <SolidColorBrush x:Key="SidebarBgBrush" Color="#0E0F13" />
+    <SolidColorBrush x:Key="PanelBgBrush" Color="#12141A" />
+    <SolidColorBrush x:Key="CardBgBrush" Color="#181B22" />
+    <SolidColorBrush x:Key="CardBorderBrush" Color="#262B36" />
+    <SolidColorBrush x:Key="TextPrimaryBrush" Color="#F1F5F9" />
+    <SolidColorBrush x:Key="TextSecondaryBrush" Color="#A8B0BF" />
+    <SolidColorBrush x:Key="TextMutedBrush" Color="#7D8697" />
+    <SolidColorBrush x:Key="AccentBrush" Color="#52525B" />
+    <SolidColorBrush x:Key="AccentHoverBrush" Color="#63636F" />
+    <SolidColorBrush x:Key="AccentSoftBrush" Color="#2652525B" />
+    <SolidColorBrush x:Key="AccentTextBrush" Color="#FFFFFF" />
+    <SolidColorBrush x:Key="DangerBrush" Color="#F87171" />
+    <!-- 兼容旧窗口样式键 -->
+    <SolidColorBrush x:Key="WindowButtonBackground" Color="#52525B" />
+    <SolidColorBrush x:Key="WindowButtonForeground" Color="#A8B0BF" />
+    <SolidColorBrush x:Key="WindowBorderActive" Color="#262B36" />
+    <SolidColorBrush x:Key="TitleBackground" Color="#0B0C10" />
+    <SolidColorBrush x:Key="TitleForeground" Color="#A8B0BF" />
+</ResourceDictionary>

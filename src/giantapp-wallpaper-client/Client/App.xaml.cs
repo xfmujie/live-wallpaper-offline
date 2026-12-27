@@ -1,4 +1,5 @@
-﻿using System.Windows;
+﻿#define DEBUG_LOCAL
+using System.Windows;
 using Client.Libs;
 using NLog;
 using Client.Apps;

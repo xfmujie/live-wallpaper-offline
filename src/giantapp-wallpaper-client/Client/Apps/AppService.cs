@@ -1,4 +1,4 @@
-﻿#define DEBUG_LOCAL
+#define DEBUG_LOCAL
 using Client.Apps.Configs;
 using Client.Libs;
 using Client.UI;
@@ -18,7 +18,6 @@ using System.Linq;
 using Microsoft.Win32;
 using System.Threading.Tasks;
 using System.Globalization;
-using System.Text.Json;
 using WallpaperCore.Libs;
 using WallpaperCore.WallpaperRenders;
 using Windows.Storage;
@@ -33,12 +32,9 @@ internal class AppService
     private static readonly Logger _logger = LogManager.GetCurrentClassLogger();
     private static readonly AutoStart _autoStart;
     private static readonly AppNotifyIcon _notifyIcon = new();
-    private static readonly ApiObject _apiObject = new();
 
     //是否存关闭老进程
     private static bool _killOldProcess = false;
-
-    private static Dictionary<string, string> _globalFolderMapping = new();
 
     static AppService()
     {
@@ -55,7 +51,7 @@ internal class AppService
                     //拔插显示器，分辨率修改：优先原地校准窗口，避免无故重启播放器导致全屏切回桌面闪屏
                     await WallpaperApi.RefreshDisplayAsync();
                     SaveSnapshot();
-                    _apiObject.TriggerRefreshPageEvent();
+                    ShellWindow.NotifyDisplayChanged();
                 }
                 catch (Exception ex)
                 {
@@ -72,32 +68,17 @@ internal class AppService
                 //锁屏关闭壁纸
                 SaveSnapshot();
                 WallpaperApi.PauseWallpaper();
-                //WallpaperApi.StopWallpaper();
             }
             else if (e.Reason == SessionSwitchReason.SessionUnlock)
             {
-
                 WallpaperApi.ResumeWallpaper();
-
-                //检查如果壁纸关了                
-                //解锁重现运行，有些电脑锁屏自动杀进程
-                //var snapshot = Configer.Get<WallpaperApiSnapshot>();
-                //await WallpaperApi.RestoreFromSnapshot(snapshot);
             }
-        };
-
-        DownloadService.StatusChangedEvent += (s, e) =>
-        {
-            _apiObject.TriggerDownloadStatusChangedEvent();
         };
     }
 
     #region properties
 
-    public static readonly string DomainStr = "client.giantapp.cn";
-    public static readonly string TempDomainStr = "tmp." + DomainStr;
     public static readonly string ProductName = "LiveWallpaper3";
-    public static string TempFolder { get; private set; } = Path.Combine(Path.GetTempPath(), ProductName);
 
     #endregion
 
@@ -108,16 +89,6 @@ internal class AppService
         if (!UWPHelper.IsRunningAsUwp())
             //注册启动协议
             RegisterUriScheme();
-
-        //这里用绝对路径，因为从网页启动后，相对路径会报错
-        string appPath = Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location);
-        string uiPath = Path.Combine(appPath, "Assets/UI");
-
-        //全局文件夹映射
-        _globalFolderMapping = new()  {
-            { DomainStr, uiPath  },
-            {TempDomainStr, TempFolder }
-        };
 
 #if !(DEBUG_LOCAL && DEBUG)
         //检查单实例
@@ -147,7 +118,6 @@ internal class AppService
         //遮挡检测忽略列表以壁纸设置为准（快照可能滞后）
         WallpaperApi.Settings.CoveredIgnoreStrings = wallpaperConfig.CoveredIgnoreStrings ?? new string[0];
 
-
         //多语言初始化
         string path = "Client.Assets.Languages";
         generalConfig.CheckLan();
@@ -155,38 +125,6 @@ internal class AppService
 
         //托盘初始化
         _notifyIcon.Init();
-
-#if !(DEBUG_LOCAL && DEBUG)
-        //除了需要刷新的页面和本地调试用，其他可以不设
-        //ShellWindow.RewriteMapping = new()
-        //{
-        //    {"/hub","/hub.html" },
-        //    {"/about","/about.html" },
-        //    { "/settings(.*)", "/settings(.*).html" },
-        //    {"/zh","/zh.html" },
-        //    {"/en","/en.html" },
-        //};
-        ShellWindow.AutoAppendHtmlDomains = new[] { DomainStr };
-#endif
-
-        ApplySaveFolderMapping(wallpaperConfig.EnsureDirectories());
-
-        //前端api
-        ApiObject.ConfigSetAfterEvent += Api_SetConfigEvent;
-        ApiObject.CorrectConfigEvent += ApiObject_CorrectConfigEvent;
-        ShellWindow.ClientApi = _apiObject;
-        //动态端口的本地开发地址一并放行（未检测到 dev server 时回退 3100，已在列表中）
-        var origins = new List<string> {
-            "http://localhost:3000",
-            "http://localhost:3001",
-            "http://localhost:3100",
-            "https://wallpaper.giantapp.cn",
-            "https://www.giantapp.cc"
-        };
-        int devPort = DetectDevServerPort();
-        if (devPort != 3100)
-            origins.Add($"http://localhost:{devPort}");
-        ShellWindow.Origins = origins.ToArray();
 
         bool tmp = await _autoStart.Check();
         if (tmp != generalConfig.AutoStart)
@@ -233,65 +171,24 @@ internal class AppService
         ShellWindow.SetTheme(config.Theme, mode);
     }
 
+    /// <summary>显示主窗口并导航到指定路由（null/local/settings/about）。</summary>
     internal static void ShowShell(string? path = null)
     {
         var config = Configer.Get<General>() ?? new();
         config.CheckLan();
 
-        path = path?.TrimStart('/');
-        string url;
-#if DEBUG_LOCAL && DEBUG
-        //本地开发：优先用 dev.ts 写入的动态端口，回退 3100
-        url = $"http://localhost:{DetectDevServerPort()}/{config.CurrentLan}";
-#else
-        //新版前端静态导出没有 index.html，语言页是 <lang>.html；
-        //子页面没有目录索引页，交给壳的 AutoAppendHtmlDomains 在导航时补 .html
-        url = $"https://{DomainStr}/{config.CurrentLan}";
-        if (string.IsNullOrEmpty(path))
-            url += ".html";
-#endif
-        //前端是真实路径路由（/{lang}/settings、/{lang}/hub?target=x），不响应 hash 路由，
-        //拼成 #/{path} 只会停在首页
+        string? route = null;
         if (!string.IsNullOrEmpty(path))
-            url += $"/{path}";
-        ShellWindow.ShowShell(url);
-
-    }
-
-    //前端 dev server 端口：scripts/dev.ts 启动时动态申请空闲端口并写入 exe 同目录
-    //dev-server.json（{port, pid}）；文件缺失或已失效（pid 退出、端口无响应）时
-    //回退 3100（UI 目录单独 pnpm dev 的固定端口）
-    static int DetectDevServerPort()
-    {
-        const int fallback = 3100;
-        try
         {
-            string file = Path.Combine(AppContext.BaseDirectory, "dev-server.json");
-            if (!File.Exists(file))
-                return fallback;
-            //dev.ts 写入的是小驼峰（{port, pid}），System.Text.Json 默认区分大小写，必须显式忽略
-            var info = JsonSerializer.Deserialize<DevServerInfo>(File.ReadAllText(file),
-                new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
-            if (info == null || info.Port < 1 || info.Port > 65535)
-                return fallback;
-            try { using var _ = Process.GetProcessById(info.Pid); }
-            catch { return fallback; } //pid 已退出，是上次 dev 会话的遗留文件
-            using var tcp = new System.Net.Sockets.TcpClient();
-            var connect = tcp.ConnectAsync(System.Net.IPAddress.Loopback, info.Port);
-            if (!connect.Wait(300) || !tcp.Connected)
-                return fallback;
-            return info.Port;
+            path = path!.TrimStart('/');
+            if (path.StartsWith("settings", StringComparison.OrdinalIgnoreCase))
+                route = "settings";
+            else if (path.StartsWith("about", StringComparison.OrdinalIgnoreCase))
+                route = "about";
+            else
+                _logger.Info($"忽略无法在本地版打开的路由: {path}");
         }
-        catch
-        {
-            return fallback;
-        }
-    }
-
-    class DevServerInfo
-    {
-        public int Port { get; set; }
-        public int Pid { get; set; }
+        ShellWindow.ShowShell(route);
     }
 
     internal static async void Exit()
@@ -307,64 +204,64 @@ internal class AppService
         DeskTopHelper.Refresh();
     }
 
-    internal static string? ConvertPathToUrl(ConfigWallpaper? wallpaperConfig, string? path)
-    {
-        //把壁纸目录，转换成对应的Url
-        if (wallpaperConfig == null || path == null)
-            return null;
+    #region 配置保存（原生设置页调用，等价于原前端 api.setConfig 后的侧效应）
 
-        var directories = wallpaperConfig.EnsureDirectories();
-        for (int i = 0; i < directories.Length; i++)
+    internal static void SaveGeneralConfig(General config)
+    {
+        config.CheckLan();
+        Configer.Set(config, out _, true);
+        _ = _autoStart.Set(config.AutoStart);
+        _notifyIcon.UpdateNotifyIconText(config.CurrentLan);
+    }
+
+    internal static void SaveWallpaperConfig(ConfigWallpaper config)
+    {
+        var old = Configer.Get<ConfigWallpaper>();
+        bool oldKeepWallpaper = old?.KeepWallpaper ?? config.KeepWallpaper;
+
+        config.Directories = (config.Directories ?? Array.Empty<string>())
+            .Where(m => !string.IsNullOrWhiteSpace(m))
+            .Select(m => m.Trim())
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToArray();
+        config.CoveredIgnoreStrings = (config.CoveredIgnoreStrings ?? Array.Empty<string>())
+            .Where(m => !string.IsNullOrWhiteSpace(m))
+            .Select(m => m.Trim())
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToArray();
+
+        Configer.Set(config, out _, true);
+
+        if (WallpaperApi.Settings.CoveredBehavior != config.CoveredBehavior)
         {
-            var item = directories[i];
-            if (path.StartsWith(item + "\\"))
-            {
-                path = $"https://{i}.{DomainStr}{path[item.Length..]}";
-                //replase \\ to //
-                path = path.Replace("\\", "/");
-                break;
-            }
+            WallpaperApi.Settings.CoveredBehavior = config.CoveredBehavior;
+            SaveSnapshot();
         }
-        return path;
-    }
-
-    internal static string? ConvertUrlToPath(ConfigWallpaper? wallpaperConfig, string? path)
-    {
-        //把Url转换成本地路径
-        if (wallpaperConfig == null || path == null)
-            return null;
-
-        var directories = wallpaperConfig.EnsureDirectories();
-        for (int i = 0; i < directories.Length; i++)
+        if (!WallpaperApi.Settings.CoveredIgnoreStrings.SequenceEqual(config.CoveredIgnoreStrings))
         {
-            var item = directories[i];
-            if (path.StartsWith($"https://{i}.{DomainStr}"))
-            {
-                path = $"{item}{path[$"https://{i}.{DomainStr}".Length..]}";
-                path = path.Replace("/", "\\");
-                break;
-            }
+            WallpaperApi.Settings.CoveredIgnoreStrings = config.CoveredIgnoreStrings;
+            SaveSnapshot();
         }
-        return path;
+        WallpaperApi.DefaultVideoPlayer = config.DefaultVideoPlayer;
+
+        //保存目录发生变化 → 主界面刷新壁纸列表
+        if (old?.Directories == null || !config.Directories.SequenceEqual(old.Directories))
+            ShellWindow.NotifyLibraryChanged();
     }
 
-    internal static string ConvertTmpPathToUrl(string filename)
+    internal static void SaveAppearanceConfig(Appearance config)
     {
-        string path = $"https://{filename.Replace(TempFolder, TempDomainStr)}";
-        path = path.Replace("\\", "/");
-        return path;
+        Configer.Set(config, out _, true);
+        ApplyTheme(config);
     }
 
-    internal static string ConvertUrlToTmpPath(string url)
+    internal static void SaveUpdateConfig(Update config)
     {
-        if (url.Contains(TempDomainStr))
-        {
-            string path = url.Replace($"https://{TempDomainStr}", TempFolder);
-            path = path.Replace("/", "\\");
-            return path;
-        }
-        return url;
+        config.Check();
+        Configer.Set(config, out _, true);
     }
+
+    #endregion
 
     //打开文件夹
     public static void OpenFolder(string path)
@@ -377,7 +274,6 @@ internal class AppService
                 targetPath = GetUwpRealPath(path);
 
             //uwp映射路径不存在，真实路径却存在
-            //感觉uwp映射路径没有生成文件了？ 2024.6
             if (!File.Exists(targetPath) && !Directory.Exists(targetPath) &&
                 (File.Exists(path) || Directory.Exists(path)))
                 targetPath = path;
@@ -424,7 +320,7 @@ internal class AppService
     private static bool KillOldProcess()
     {
         var res = false;
-        string[] AppNames = new string[] {/*暂时支持一起开，方便下壁纸"LiveWallpaper2",*/ProductName };
+        string[] AppNames = new string[] { ProductName };
         //杀掉其他实例
         foreach (var AppName in AppNames)
         {
@@ -448,23 +344,6 @@ internal class AppService
         return res;
     }
 
-    //配置目录映射到网址
-    private static void ApplySaveFolderMapping(string[]? directories)
-    {
-        if (directories == null || directories.Length == 0)
-            return;
-
-        var dict = new Dictionary<string, string>(_globalFolderMapping);
-        int index = 0;
-        foreach (var item in directories)
-        {
-            string url = $"{index++}.{DomainStr}";
-            dict.Add(url, item);
-        }
-
-        ShellWindow.ApplyCustomFolderMapping(dict);
-    }
-
     private static void RegisterUriScheme()
     {
         //启动exe
@@ -474,9 +353,6 @@ internal class AppService
         RegistryKey subkey = key.CreateSubKey(ProductName);
         subkey.SetValue("", "URL:livewallpaper3");
         subkey.SetValue("URL Protocol", "");
-
-        //RegistryKey defaultIcon = subkey.CreateSubKey("DefaultIcon");
-        //defaultIcon.SetValue("", "\"" + applicationPath + "\",1");
 
         RegistryKey command = subkey.CreateSubKey(@"shell\open\command");
         command.SetValue("", "\"" + applicationPath + "\" \"%1\"");
@@ -491,7 +367,6 @@ internal class AppService
             var appData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
 
             //uwp 真实存储路径不一样
-            //https://stackoverflow.com/questions/48849076/uwp-app-does-not-copy-file-to-appdata-folder
             if (path.Contains(appData))
             {
                 string realAppData = Path.Combine(ApplicationData.Current.LocalCacheFolder.Path, "Local");
@@ -512,90 +387,6 @@ internal class AppService
     private static void PlaylistRender_PlaylistChanged(object sender, EventArgs e)
     {
         SaveSnapshot();
-    }
-
-    //发送给前端的配置，需要修改的时候
-    private static async void ApiObject_CorrectConfigEvent(object sender, CorrectConfigEventArgs e)
-    {
-        switch (e.Key)
-        {
-            case General.FullName:
-                var configGeneral = JsonSerializer.Deserialize<General>(e.Json, WallpaperApi.JsonOptitons) ?? new();
-                bool tmp = await _autoStart.Check();
-                configGeneral.AutoStart = tmp;//用真实情况修改返回值
-                e.Corrected = configGeneral;
-                break;
-            case ConfigWallpaper.FullName:
-                var configWallpaper = JsonSerializer.Deserialize<ConfigWallpaper>(e.Json, WallpaperApi.JsonOptitons);
-                if (configWallpaper == null || configWallpaper.Directories.Length == 0)
-                {
-                    configWallpaper ??= new();
-                    configWallpaper.Directories = configWallpaper.EnsureDirectories();
-                    e.Corrected = configWallpaper;
-                }
-                break;
-            case Appearance.FullName:
-                var configApperance = JsonSerializer.Deserialize<Appearance>(e.Json, WallpaperApi.JsonOptitons);
-                if (configApperance == null)
-                {
-                    configApperance = new();
-                    e.Corrected = configApperance;
-                }
-                break;
-        }
-    }
-
-    //修改配置后的回调
-    private static async void Api_SetConfigEvent(object sender, ConfigSetAfterEventArgs e)
-    {
-        switch (e.Key)
-        {
-            case Appearance.FullName:
-                var configApperance = JsonSerializer.Deserialize<Appearance>(e.Json, WallpaperApi.JsonOptitons);
-                if (configApperance != null)
-                {
-                    ApplyTheme(configApperance);
-                }
-                break;
-            case General.FullName:
-                var configGeneral = JsonSerializer.Deserialize<General>(e.Json, WallpaperApi.JsonOptitons);
-                if (configGeneral != null)
-                {
-                    await _autoStart.Set(configGeneral.AutoStart);
-                    _notifyIcon.UpdateNotifyIconText(configGeneral.CurrentLan);
-                }
-                break;
-            case ConfigWallpaper.FullName:
-                var configWallpaper = JsonSerializer.Deserialize<ConfigWallpaper>(e.Json, WallpaperApi.JsonOptitons);
-                ConfigWallpaper? oldConfig = null;
-                if (!string.IsNullOrEmpty(e.OldJson))
-                    oldConfig = JsonSerializer.Deserialize<ConfigWallpaper>(e.OldJson, WallpaperApi.JsonOptitons);
-
-                if (configWallpaper != null)
-                {
-                    if (WallpaperApi.Settings.CoveredBehavior != configWallpaper.CoveredBehavior)
-                    {
-                        WallpaperApi.Settings.CoveredBehavior = configWallpaper.CoveredBehavior;
-                        SaveSnapshot();
-                    }
-
-                    var coveredIgnoreStrings = configWallpaper.CoveredIgnoreStrings ?? new string[0];
-                    if (!WallpaperApi.Settings.CoveredIgnoreStrings.SequenceEqual(coveredIgnoreStrings))
-                    {
-                        WallpaperApi.Settings.CoveredIgnoreStrings = coveredIgnoreStrings;
-                        SaveSnapshot();
-                    }
-
-                    //保存目录发生变化
-                    if (oldConfig?.Directories == null || !configWallpaper.Directories.SequenceEqual(oldConfig.Directories))
-                    {
-                        ApplySaveFolderMapping(configWallpaper.EnsureDirectories());
-                        _apiObject.TriggerRefreshPageEvent();
-                    }
-                    WallpaperApi.DefaultVideoPlayer = configWallpaper.DefaultVideoPlayer;
-                }
-                break;
-        }
     }
 
     #endregion

@@ -1,12 +1,12 @@
-﻿# 一键构建微软商店上传包：前端 -> MSBuild Client.App（StoreUpload）-> .msixupload
+﻿# 一键构建微软商店上传包：MSBuild Client.App（StoreUpload）-> .msixupload
 #
+# 原生 WPF 界面（已移除 WebView2 前端），无需前端构建步骤；-SkipFrontend 保留兼容，无作用。
 # 产出未签名的 .msixupload（商店会自动重签），上传 Partner Center 或交给 publish-store.ps1 提交。
-# 与 compile.ps1 共用同一份前端与客户端产物；每步校验退出码与产物完整性，失败立即非零退出。
+# 每步校验退出码与产物完整性，失败立即非零退出。
 # 商店规则：包版本四段、第四段必须为 0；csproj <Version> 用正式版 x.y.z，manifest 用 x.y.z.0。
 #
 # 用法：
 #   powershell -ExecutionPolicy Bypass -File compile-store.ps1
-#   powershell -ExecutionPolicy Bypass -File compile-store.ps1 -SkipFrontend
 param([switch]$SkipFrontend)
 
 $ErrorActionPreference = "Stop"
@@ -20,20 +20,7 @@ function DeletePath([String]$path) {
 
 $clientRoot = Join-Path $PSScriptRoot "..\giantapp-wallpaper-client"
 
-# ---- 1. 前端（静态导出 -> Client/Assets/UI）----
-if (-not $SkipFrontend) {
-    Set-Location (Join-Path $PSScriptRoot "..\giantapp-wallpaper-ui-3_0")
-    pnpm i
-    if ($LASTEXITCODE -ne 0) { Write-Host "前端依赖安装失败，终止打包。"; exit 1 }
-    pnpm run build:client
-    if ($LASTEXITCODE -ne 0) { Write-Host "前端构建失败，终止打包。"; exit 1 }
-}
-$uiDir = Join-Path $clientRoot "Client\Assets\UI"
-if (-not (Test-Path (Join-Path $uiDir "zh.html")) -or -not (Test-Path (Join-Path $uiDir "_next"))) {
-    Write-Host "前端产物不完整（缺 zh.html 或 _next），终止打包。"; exit 1
-}
-
-# ---- 2. mpv 播放器（目录被 gitignore，缺失时自动下载）----
+# ---- 1. mpv 播放器（目录被 gitignore，缺失时自动下载）----
 & "$PSScriptRoot\download-mpv.ps1"
 if ($LASTEXITCODE -ne 0) { Write-Host "mpv 下载失败，商店包将缺少视频播放器，终止打包。"; exit 1 }
 if (-not (Test-Path (Join-Path $clientRoot "WallpaperCore\Assets\Players\Mpv\mpv.exe")) -or
@@ -60,7 +47,7 @@ if ($identity.Name -ne "24765mscoder.3" -or $identity.Publisher -ne "CN=49BC8659
     Write-Host ("Package.appxmanifest 的 Identity 与商店应用（{0}）不匹配，终止。" -f $identity.Name); exit 1
 }
 
-# ---- 4. 清理旧输出，确保前端与 mpv 重新拷入 ----
+# ---- 4. 清理旧输出，确保依赖与 mpv 重新拷入 ----
 DeletePath (Join-Path $clientRoot "Client.App\AppPackages")
 DeletePath (Join-Path $clientRoot "Client.App\bin\x64\Release")
 DeletePath (Join-Path $clientRoot "Client.App\obj\x64\Release")
@@ -112,11 +99,9 @@ try {
     $innerZip = [IO.Compression.ZipFile]::OpenRead($innerPath)
     try {
         $names = @($innerZip.Entries | ForEach-Object { $_.FullName -replace '\\', '/' })
-        foreach ($need in @("AppxManifest.xml", "Client/LiveWallpaper3.exe", "Client/Assets/UI/zh.html", "Client/Assets/Players/Mpv/mpv.exe", "Client/Assets/Players/Mpv/vulkan-1.dll")) {
+        foreach ($need in @("AppxManifest.xml", "Client/LiveWallpaper3.exe", "Client/Assets/Players/Mpv/mpv.exe", "Client/Assets/Players/Mpv/vulkan-1.dll")) {
             if ($names -notcontains $need) { throw "商店包缺少 $need" }
         }
-        $nextCount = @($names | Where-Object { $_ -like "Client/Assets/UI/_next/*" }).Count
-        if ($nextCount -eq 0) { throw "商店包缺少前端 _next 资源" }
 
         $manifestEntry = $innerZip.GetEntry("AppxManifest.xml")
         $reader = New-Object IO.StreamReader($manifestEntry.Open())

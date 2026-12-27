@@ -1,0 +1,141 @@
+﻿<UserControl
+    x:Class="Client.UI.Views.LocalWallpapersView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    AllowDrop="True"
+    DragOver="View_DragOver"
+    Drop="View_Drop"
+    FontFamily="{StaticResource AppFont}">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <!--  页头：分类标题 + 搜索 + 新建  -->
+        <Grid Grid.Row="0" Margin="28,20,28,8">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <StackPanel VerticalAlignment="Center" Orientation="Horizontal">
+                <TextBlock
+                    x:Name="TbHeader"
+                    FontSize="22"
+                    FontWeight="SemiBold"
+                    Foreground="{DynamicResource TextPrimaryBrush}" />
+                <TextBlock
+                    x:Name="TbCount"
+                    Margin="12,0,0,2"
+                    VerticalAlignment="Bottom"
+                    FontSize="12"
+                    Foreground="{DynamicResource TextMutedBrush}" />
+            </StackPanel>
+            <StackPanel
+                Grid.Column="1"
+                VerticalAlignment="Center"
+                Orientation="Horizontal">
+                <Border
+                    Width="230"
+                    Height="34"
+                    Background="{DynamicResource CardBgBrush}"
+                    BorderBrush="{DynamicResource CardBorderBrush}"
+                    BorderThickness="1"
+                    CornerRadius="8">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock
+                            Margin="10,0,0,0"
+                            VerticalAlignment="Center"
+                            FontFamily="{StaticResource IconFont}"
+                            FontSize="13"
+                            Foreground="{DynamicResource TextMutedBrush}"
+                            Text="&#xE721;" />
+                        <TextBox
+                            x:Name="TxtSearch"
+                            Grid.Column="1"
+                            Margin="8,0"
+                            VerticalAlignment="Center"
+                            Background="Transparent"
+                            BorderThickness="0"
+                            CaretBrush="{DynamicResource TextPrimaryBrush}"
+                            Foreground="{DynamicResource TextPrimaryBrush}"
+                            TextChanged="TxtSearch_TextChanged" />
+                        <Button
+                            x:Name="BtnClearSearch"
+                            Grid.Column="2"
+                            Width="26"
+                            Height="26"
+                            Margin="0,0,4,0"
+                            Click="BtnClearSearch_Click"
+                            Content="&#xE711;"
+                            FontSize="11"
+                            Style="{StaticResource IconButton}"
+                            Visibility="Collapsed" />
+                    </Grid>
+                </Border>
+                <Button
+                    x:Name="BtnCreatePlaylist"
+                    Margin="12,0,0,0"
+                    Click="BtnCreatePlaylist_Click"
+                    Style="{StaticResource SecondaryButton}" />
+                <Button
+                    x:Name="BtnCreateWallpaper"
+                    Margin="8,0,0,0"
+                    Click="BtnCreateWallpaper_Click"
+                    Style="{StaticResource PrimaryButton}" />
+            </StackPanel>
+        </Grid>
+
+        <!--  壁纸卡片网格  -->
+        <Grid Grid.Row="1">
+            <ScrollViewer
+                x:Name="Scroller"
+                Padding="18,0,18,26"
+                HorizontalScrollBarVisibility="Disabled"
+                VerticalScrollBarVisibility="Auto">
+                <ItemsControl x:Name="CardsHost">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <WrapPanel />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                </ItemsControl>
+            </ScrollViewer>
+
+            <StackPanel
+                x:Name="EmptyPanel"
+                HorizontalAlignment="Center"
+                VerticalAlignment="Center"
+                Visibility="Collapsed">
+                <TextBlock
+                    x:Name="TbEmptyTitle"
+                    HorizontalAlignment="Center"
+                    FontSize="18"
+                    FontWeight="SemiBold"
+                    Foreground="{DynamicResource TextPrimaryBrush}" />
+                <TextBlock
+                    x:Name="TbEmptyHint"
+                    Margin="0,8,0,18"
+                    HorizontalAlignment="Center"
+                    FontSize="13"
+                    Foreground="{DynamicResource TextMutedBrush}" />
+                <StackPanel HorizontalAlignment="Center" Orientation="Horizontal">
+                    <Button
+                        x:Name="BtnEmptyCreate"
+                        Click="BtnCreateWallpaper_Click"
+                        Style="{StaticResource PrimaryButton}" />
+                    <Button
+                        x:Name="BtnEmptyFolder"
+                        Margin="10,0,0,0"
+                        Click="BtnEmptyFolder_Click"
+                        Style="{StaticResource SecondaryButton}" />
+                </StackPanel>
+            </StackPanel>
+        </Grid>
+    </Grid>
+</UserControl>

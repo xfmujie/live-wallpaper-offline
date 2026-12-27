@@ -1,5 +1,7 @@
 # 巨应壁纸 Ⅲ
 
+> 说明：当前仓库为**本地改造版**——原生 WPF 界面（Win11 原生窗口），已移除 WebView2 前端与在线社区/下载模块；构建与架构见 [AGENTS.md](./AGENTS.md)。
+
 Github：https://github.com/GiantappMan/livewallpaper/releases  
 应用商店：https://www.microsoft.com/store/apps/9MWTG433JV6B  
 阿里云盘：https://www.aliyundrive.com/s/J3qUQHd984u/folder/65918ded633035b5c68047649de77de03a7c09d5
